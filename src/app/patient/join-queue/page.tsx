@@ -55,7 +55,7 @@ export default function JoinQueuePage() {
       };
 
       const response = await axios.post(
-        "https://cliniwexbackend-production.up.railway.app/api/appointments/book",
+        "https://cliniwex-backend-1.onrender.com/api/appointments/book",
         payload,
         {
           headers: {

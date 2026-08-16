@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { Button } from '@/src/app/components/ui/button'
 import { useRouter } from 'next/navigation'
 
-const BASE_URL = 'https://cliniwexbackend-production.up.railway.app'
+const BASE_URL = 'https://cliniwex-backend-1.onrender.com'
 
 export default function DoctorRegister() {
   const router = useRouter()

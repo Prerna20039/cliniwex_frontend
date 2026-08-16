@@ -17,7 +17,7 @@ export default function VisitHistoryPage() {
       setLoading(true)
 
       const response = await axios.get(
-        'https://cliniwexbackend-production.up.railway.app/appointments/my'
+        'https://cliniwex-backend-1.onrender.com/appointments/my'
       )
 
       console.log('API Response:', response.data)

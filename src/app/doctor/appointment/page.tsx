@@ -28,7 +28,7 @@ export default function DoctorAppointments() {
       const doctorId = 1
 
       const response = await fetch(
-        `https://cliniwexbackend-production.up.railway.app/api/doctors/appointments?doctorId=${doctorId}`
+        `https://cliniwex-backend-1.onrender.com/api/doctors/appointments?doctorId=${doctorId}`
       )
 
       if (!response.ok) throw new Error('Failed to fetch appointments')
@@ -48,7 +48,7 @@ export default function DoctorAppointments() {
   ) => {
     try {
       const response = await fetch(
-        `https://cliniwexbackend-production.up.railway.app/api/doctors/appointments/${appointmentId}/status`,
+        `https://cliniwex-backend-1.onrender.com/api/doctors/appointments/${appointmentId}/status`,
         {
           method: 'PUT',
           headers: {

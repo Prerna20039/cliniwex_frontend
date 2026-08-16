@@ -18,7 +18,7 @@ const handleSubmit = async (e: React.FormEvent) => {
   try {
     setIsLoading(true)
 
-    const { data } = await axios.post('https://cliniwexbackend-production.up.railway.app/api/patient/login', {
+    const { data } = await axios.post('https://cliniwex-backend-1.onrender.com/api/patient/login', {
       email,
       password,
     })

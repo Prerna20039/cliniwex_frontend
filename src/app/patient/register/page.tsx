@@ -29,7 +29,7 @@ export default function DoctorRegister() {
 
     try {
       const response = await fetch(
-        'https://cliniwexbackend-production.up.railway.app/api/patient/register',
+        'https://cliniwex-backend-1.onrender.com/api/patient/register',
         {
           method: 'POST',
           headers: {

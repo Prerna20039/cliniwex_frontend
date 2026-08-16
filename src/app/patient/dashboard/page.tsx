@@ -40,7 +40,7 @@ const statsConfig = [
 
 
 
-const BASE_URL = 'https://cliniwexbackend-production.up.railway.app'
+const BASE_URL = 'https://cliniwex-backend-1.onrender.com'
 
 const getAuthHeaders = () => {
   const token = localStorage.getItem('token')
@@ -183,7 +183,7 @@ useEffect(() => {
   const client = new Client({
     webSocketFactory: () =>
       new SockJS(
-        'https://cliniwexbackend-production.up.railway.app/ws'
+        'https://cliniwex-backend-1.onrender.com/ws'
       ),
 
     reconnectDelay: 5000,

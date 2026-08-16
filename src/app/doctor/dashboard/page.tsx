@@ -5,7 +5,7 @@ import DoctorSidebar from '@/src/app/components/doctor/sidebar'
 import { StatCard } from '@/src/app/components/doctor/stat-card'
 import { Button } from '@/src/app/components/ui/button'
 
-const BASE_URL = "https://cliniwexbackend-production.up.railway.app"
+const BASE_URL = "https://cliniwex-backend-1.onrender.com"
 const DOCTOR_ID = 1
 
 export default function DoctorDashboard() {

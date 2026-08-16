@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 
-const BASE_URL = 'https://cliniwexbackend-production.up.railway.app'
+const BASE_URL = 'https://cliniwex-backend-1.onrender.com'
 
 type Message = {
   role: 'user' | 'ai'

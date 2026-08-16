@@ -29,7 +29,7 @@ export default function DoctorAnalytics() {
     try {
 
       const res = await fetch(
-        'https://cliniwexbackend-production.up.railway.app/api/doctors/analytics'
+        'https://cliniwex-backend-1.onrender.com/api/doctors/analytics'
       )
 
       const analytics = await res.json()

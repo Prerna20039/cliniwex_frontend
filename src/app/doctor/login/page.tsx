@@ -43,7 +43,7 @@ export default function DoctorLogin() {
 
     try {
       const response = await fetch(
-        'https://cliniwexbackend-production.up.railway.app/api/doctors/login',
+        'https://cliniwex-backend-1.onrender.com/api/doctors/login',
         {
           method: 'POST',
           headers: {

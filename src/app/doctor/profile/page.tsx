@@ -19,7 +19,7 @@ interface DoctorProfileData {
   bio: string
 }
 
-const BASE_URL = 'https://cliniwexbackend-production.up.railway.app'
+const BASE_URL = 'https://cliniwex-backend-1.onrender.com'
 
 export default function DoctorProfilePage() {
   const [profile, setProfile] = useState<DoctorProfileData>({

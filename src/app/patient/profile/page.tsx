@@ -27,7 +27,7 @@ export default function ProfilePage() {
     const fetchProfile = async () => {
       try {
         const patientId = getPatientId()
-        const res = await fetch(`https://cliniwexbackend-production.up.railway.app/api/patient/profile?patientId=${patientId}`)
+        const res = await fetch(`https://cliniwex-backend-1.onrender.com/api/patient/profile?patientId=${patientId}`)
         if (!res.ok) throw new Error('Failed to fetch profile')
         const data = await res.json()
         setProfile(data)
@@ -55,7 +55,7 @@ export default function ProfilePage() {
       setSuccess(null)
 
       const patientId = getPatientId()
-      const res = await fetch(`https://cliniwexbackend-production.up.railway.app/api/patient/profile?patientId=${patientId}`, {
+      const res = await fetch(`https://cliniwex-backend-1.onrender.com/api/patient/profile?patientId=${patientId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
