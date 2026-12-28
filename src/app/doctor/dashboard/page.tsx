@@ -1,12 +1,12 @@
 'use client'
 
+import { apiFetch } from '@/src/app/lib/api'
+
 import { useEffect, useState } from 'react'
 import DoctorSidebar from '@/src/app/components/doctor/sidebar'
 import { StatCard } from '@/src/app/components/doctor/stat-card'
 import { Button } from '@/src/app/components/ui/button'
 
-const BASE_URL = "https://cliniwex-backend-1.onrender.com"
-const DOCTOR_ID = 1
 
 export default function DoctorDashboard() {
 
@@ -26,20 +26,7 @@ export default function DoctorDashboard() {
   // ================= FETCH DASHBOARD =================
   const fetchDashboard = async () => {
     try {
-      const res = await fetch(`${BASE_URL}/api/doctors/dashboard`, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json"
-        }
-      })
-
-      const text = await res.text()
-
-      if (!res.ok) {
-        throw new Error(text || `HTTP ${res.status}`)
-      }
-
-      const data = JSON.parse(text)
+      const data = await apiFetch('doctor', '/api/doctors/dashboard')
 
       setStats(data.stats ?? data)
       if (data.isLive !== undefined) setIsLive(data.isLive)
@@ -55,30 +42,8 @@ export default function DoctorDashboard() {
   // ================= TOGGLE LIVE =================
   const toggleLive = async () => {
     try {
-      const res = await fetch(
-        `${BASE_URL}/api/doctors/${DOCTOR_ID}/live`,
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json"
-          }
-        }
-      )
-
-      const text = await res.text()
-
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}: ${text}`)
-      }
-
-      let data: any = {}
-      try {
-        data = text ? JSON.parse(text) : {}
-      } catch {
-        data = {}
-      }
-
-      setIsLive(data.isLive ?? !isLive)
+      const data = await apiFetch('doctor', '/api/doctors/live', { method: 'PATCH' })
+      setIsLive(data.isLive)
 
     } catch (err: any) {
       console.error("Toggle Live Error:", err)

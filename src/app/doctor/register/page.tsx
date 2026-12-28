@@ -1,11 +1,12 @@
 'use client'
 
+import { API_URL } from '@/src/app/lib/api'
+
 import { useState } from 'react'
 import Link from 'next/link'
 import { Button } from '@/src/app/components/ui/button'
 import { useRouter } from 'next/navigation'
 
-const BASE_URL = 'https://cliniwex-backend-1.onrender.com'
 
 export default function DoctorRegister() {
   const router = useRouter()
@@ -60,7 +61,7 @@ export default function DoctorRegister() {
     setIsLoading(true)
 
     try {
-      const response = await fetch(`${BASE_URL}/api/doctors/register`, {
+      const response = await fetch(`${API_URL}/api/doctors/register`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -73,7 +74,11 @@ export default function DoctorRegister() {
       const text = await response.text()
 
       if (!response.ok) {
-        throw new Error(text || 'Registration failed')
+        let message = text
+        try {
+          message = JSON.parse(text).message
+        } catch {}
+        throw new Error(message || 'Registration failed')
       }
 
       // =========================
@@ -83,7 +88,7 @@ export default function DoctorRegister() {
 
       alert(text || 'Doctor registered successfully!')
 
-      router.push('/doctor/profile')
+      router.push('/doctor/login')
 
     } catch (error: any) {
       console.error(error)

@@ -1,5 +1,7 @@
 'use client'
 
+import { API_URL, apiFetch, today } from '@/src/app/lib/api'
+
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { Button } from '@/src/app/components/ui/button'
@@ -40,21 +42,6 @@ const statsConfig = [
 
 
 
-const BASE_URL = 'https://cliniwex-backend-1.onrender.com'
-
-const getAuthHeaders = () => {
-  const token = localStorage.getItem('token')
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-  }
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`
-  }
-  return headers
-}
-
-
-
 export default function PatientDashboard() {
   const [patientName, setPatientName] = useState<string>('Patient')
   const [stats, setStats] = useState<StatsResponse | null>(null)
@@ -65,71 +52,21 @@ export default function PatientDashboard() {
   const router = useRouter()
   const getPatientId = () => localStorage.getItem('patientId')
 
-  const fetchStats = async (): Promise<StatsResponse> => {
-  const patientId = getPatientId()
-
-  try {
-    const res = await fetch(
-      `${BASE_URL}/api/patient/stats?patientId=${patientId}`,
-      { headers: getAuthHeaders() }
-    )
-
-    if (!res.ok) {
-      console.warn('Stats API failed, showing default values')
-
-      return {
-        yourToken: 0,
-        currentToken: 0,
-        patientsAhead: 0,
-        estimatedWaitMinutes: 0,
-      }
-    }
-
-    const data = await res.json()
-
-    return {
-      yourToken: data?.yourToken ?? 0,
-      currentToken: data?.currentToken ?? 0,
-      patientsAhead: data?.patientsAhead ?? 0,
-      estimatedWaitMinutes: data?.estimatedWaitMinutes ?? 0,
-    }
-  } catch (error) {
-    console.error('Stats fetch failed:', error)
-
-    return {
-      yourToken: 0,
-      currentToken: 0,
-      patientsAhead: 0,
-      estimatedWaitMinutes: 0,
-    }
-  }
-}
-
-
+  const fetchStats = () => apiFetch<StatsResponse>('patient', '/api/patient/stats')
 
   const fetchAppointments = async (): Promise<Appointment[]> => {
-  try {
-    const res = await fetch(`${BASE_URL}/api/appointments/my`, {
-      headers: getAuthHeaders(),
-    })
-
-    if (!res.ok) return []
-
-    const data = await res.json()
-
-    return (data || []).map((a: any) => ({
-      id: a.appointmentId,
-      doctor: `Doctor ${a.doctorId}`, // temporary until backend sends name
-      date: a.appointmentDate,
-      time: a.appointmentTime,
-      status: a.status.toLowerCase(),
-      type: 'Consultation',
-    }))
-  } catch (err) {
-    console.error('Appointments fetch failed:', err)
-    return []
+    const data = await apiFetch<any[]>('patient', '/api/appointments/my')
+    return data
+      .filter((a) => a.appointmentDate === today())
+      .map((a) => ({
+        id: a.appointmentId,
+        doctor: `Doctor ${a.doctorId}`,
+        date: a.appointmentDate,
+        time: a.appointmentTime,
+        status: a.status,
+        type: 'Consultation',
+      }))
   }
-}
 
 useEffect(() => {
   const loadDashboard = async () => {
@@ -156,23 +93,13 @@ useEffect(() => {
     }
   }
 
-  loadDashboard()
-}, [])
-
-useEffect(() => {
-  const token = localStorage.getItem('token')
-
-  if (!token) {
+  if (!localStorage.getItem('token')) {
     router.replace('/patient/login')
     return
   }
 
-  const loadDashboard = async () => {
-    // existing code
-  }
-
   loadDashboard()
-}, [])
+}, [router])
 
 useEffect(() => {
 
@@ -181,30 +108,17 @@ useEffect(() => {
   if (!patientId) return
 
   const client = new Client({
-    webSocketFactory: () =>
-      new SockJS(
-        'https://cliniwex-backend-1.onrender.com/ws'
-      ),
-
+    webSocketFactory: () => new SockJS(`${API_URL}/ws`),
+    connectHeaders: { Authorization: `Bearer ${localStorage.getItem('token')}` },
     reconnectDelay: 5000,
   })
 
   client.onConnect = () => {
-
-    console.log('WebSocket Connected')
-
-    client.subscribe(
-  `/topic/stats/${patientId}`,
-  (message) => {
-
-    console.log("RAW MESSAGE:", message.body)
-
-    const updatedStats: StatsResponse =
-      JSON.parse(message.body)
-
-    setStats(updatedStats)
-  }
-)
+    client.subscribe(`/topic/stats/${patientId}`, (message) => {
+      setStats(JSON.parse(message.body))
+    })
+    // Catch up on anything missed while disconnected
+    apiFetch<StatsResponse>('patient', '/api/patient/stats').then(setStats).catch(console.error)
   }
 
   client.onStompError = (frame) => {
@@ -222,40 +136,6 @@ useEffect(() => {
   }
 
 }, [])
-
-  const currentTime = new Date().toLocaleTimeString('en-GB', {
-  hour: '2-digit',
-  minute: '2-digit',
-  hour12: false,
-})
-
-  const handleJoinQueue = async () => {
-  try {
-    const res = await fetch(`${BASE_URL}/api/appointments/book`, {
-      method: 'POST',
-      headers: getAuthHeaders(),
-      body: JSON.stringify({
-        doctorId: 1,
-        appointmentDate: new Date().toISOString().split('T')[0], // today
-        appointmentTime: currentTime,
-      }),
-    })
-
-    if (!res.ok) {
-      const text = await res.text()
-      throw new Error(text || 'Failed to book appointment')
-    }
-
-    const result = await res.json()
-
-    alert(`Appointment booked successfully!`)
-    console.log('Booked:', result)
-
-    window.location.reload()
-  } catch (err) {
-    alert(err instanceof Error ? err.message : 'Booking failed')
-  }
-}
 
   const statCards = stats
     ? statsConfig.map((config) => ({
@@ -377,7 +257,7 @@ useEffect(() => {
 
       {/* Quick Actions */}
       <div className="grid grid-cols-1 gap-3">
-        <Button onClick={handleJoinQueue}>Join Queue</Button>
+        <Button onClick={() => router.push('/patient/join-queue')}>Join Queue</Button>
       </div>
       <FloatingAIChat />
     </div>

@@ -60,7 +60,10 @@ export default function DoctorSidebar() {
 
         <div className="absolute bottom-6 left-6 right-6">
 <Button
-  onClick={() => (window.location.href = '/')}
+  onClick={() => {
+    localStorage.removeItem('doctorToken')
+    window.location.href = '/'
+  }}
   className="w-full bg-blue-600 text-white hover:bg-blue-700"
 >
   Logout

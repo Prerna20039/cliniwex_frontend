@@ -1,5 +1,7 @@
 'use client'
 
+import { apiFetch } from '@/src/app/lib/api'
+
 import { useEffect, useState } from 'react'
 import { Button } from '@/src/app/components/ui/button'
 import {StatusBadge} from '@/src/app/components/common/status-badge'
@@ -25,16 +27,7 @@ export default function DoctorAppointments() {
 
   const fetchAppointments = async () => {
     try {
-      const doctorId = 1
-
-      const response = await fetch(
-        `https://cliniwex-backend-1.onrender.com/api/doctors/appointments?doctorId=${doctorId}`
-      )
-
-      if (!response.ok) throw new Error('Failed to fetch appointments')
-
-      const data = await response.json()
-      setAppointments(data)
+      setAppointments(await apiFetch<Appointment[]>('doctor', '/api/doctors/appointments'))
     } catch (err) {
       console.error('Error fetching appointments:', err)
     } finally {
@@ -47,34 +40,22 @@ export default function DoctorAppointments() {
     status: 'ACCEPTED' | 'CANCELLED' | 'COMPLETED'
   ) => {
     try {
-      const response = await fetch(
-        `https://cliniwex-backend-1.onrender.com/api/doctors/appointments/${appointmentId}/status`,
-        {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({ status })
-        }
+      const saved = await apiFetch<Appointment>(
+        'doctor',
+        `/api/doctors/appointments/${appointmentId}/status`,
+        { method: 'PUT', body: JSON.stringify({ status }) }
       )
-
-      const text = await response.text()
-
-      if (!response.ok) {
-        console.error('Backend error:', text)
-        throw new Error('Failed to update status')
-      }
 
       // update UI instantly
       setAppointments(prev =>
         prev.map(app =>
           app.appointmentId === appointmentId
-            ? { ...app, status }
+            ? saved
             : app
         )
       )
     } catch (err) {
-      console.error('Error updating status:', err)
+      alert(err instanceof Error ? err.message : 'Failed to update status')
     }
   }
 

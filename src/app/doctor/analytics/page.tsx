@@ -1,5 +1,7 @@
 'use client'
 
+import { apiFetch } from '@/src/app/lib/api'
+
 import { useEffect, useState } from 'react'
 import DoctorSidebar from '@/src/app/components/doctor/sidebar'
 import { StatCard } from '@/src/app/components/doctor/stat-card'
@@ -28,13 +30,7 @@ export default function DoctorAnalytics() {
   const fetchAnalytics = async () => {
     try {
 
-      const res = await fetch(
-        'https://cliniwex-backend-1.onrender.com/api/doctors/analytics'
-      )
-
-      const analytics = await res.json()
-
-      setData(analytics)
+      setData(await apiFetch<AnalyticsData>('doctor', '/api/doctors/analytics'))
 
     } catch (error) {
       console.error(error)

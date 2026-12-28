@@ -1,5 +1,7 @@
 'use client'
 
+import { API_URL, TOKEN_KEY } from '@/src/app/lib/api'
+
 import { useState } from 'react'
 import Link from 'next/link'
 import { Button } from '@/src/app/components/ui/button'
@@ -43,7 +45,7 @@ export default function DoctorLogin() {
 
     try {
       const response = await fetch(
-        'https://cliniwex-backend-1.onrender.com/api/doctors/login',
+        `${API_URL}/api/doctors/login`,
         {
           method: 'POST',
           headers: {
@@ -58,8 +60,6 @@ export default function DoctorLogin() {
       )
 
       const data = await safeParseResponse(response)
-
-      console.log('LOGIN RESPONSE:', data)
 
       if (!response.ok) {
         const errorMessage =
@@ -77,7 +77,7 @@ export default function DoctorLogin() {
 
       // ✅ SAVE TOKEN
       if (typeof data === 'object' && data?.token) {
-        localStorage.setItem('token', data.token)
+        localStorage.setItem(TOKEN_KEY.doctor, data.token)
       }
 
       // ✅ SAVE EMAIL FOR PROFILE PAGE

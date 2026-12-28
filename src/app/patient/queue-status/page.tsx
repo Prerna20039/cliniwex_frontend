@@ -1,5 +1,7 @@
 'use client'
 
+import { apiFetch, today } from '@/src/app/lib/api'
+
 import { useState, useEffect } from 'react'
 import { StatusBadge } from '@/src/app/components/common/status-badge'
 
@@ -16,13 +18,11 @@ export default function QueueStatusPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const getAppointmentId = () => localStorage.getItem('appointmentId') || '1'
-
   const fetchQueueStatus = async () => {
-    const appointmentId = getAppointmentId()
-    const res = await fetch(`http://localhost:8080/api/queue/status?appointmentId=${appointmentId}`)
-    if (!res.ok) throw new Error('Failed to fetch queue status')
-    return res.json()
+    const mine = await apiFetch<any[]>('patient', '/api/appointments/my')
+    const current = mine.find((a) => a.appointmentDate === today() && a.status === 'ACCEPTED')
+    if (!current) throw new Error('You are not in the queue right now')
+    return apiFetch<QueueStatusResponse>('patient', `/api/queue/status/${current.appointmentId}`)
   }
 
   useEffect(() => {
@@ -81,7 +81,7 @@ export default function QueueStatusPage() {
     currentToken: queue.currentToken,
     patientsAhead: queue.position,
     estimatedWait: queue.estimatedWaitingTime,
-    status: queue.status.toLowerCase() as 'waiting' | 'in-progress' | 'done',
+    status: queue.status.toLowerCase().replace('_', '-') as 'waiting' | 'in-progress' | 'done',
   }
 
   return (

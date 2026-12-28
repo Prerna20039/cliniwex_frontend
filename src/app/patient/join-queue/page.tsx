@@ -1,15 +1,27 @@
 'use client'
 
+import { apiFetch, listDoctors, PublicDoctor } from '@/src/app/lib/api'
+
 import { useState, useEffect } from 'react'
 import { Button } from '@/src/app/components/ui/button'
 import { useRouter } from 'next/navigation'
-import axios from "axios";
 
 export default function JoinQueuePage() {
   const [reason, setReason] = useState('')
   const [loading, setLoading] = useState(false)
   const [patientName, setPatientName] = useState('')
+  const [doctors, setDoctors] = useState<PublicDoctor[]>([])
+  const [doctorId, setDoctorId] = useState<number | null>(null)
   const router = useRouter()
+
+  useEffect(() => {
+    listDoctors()
+      .then((list) => {
+        setDoctors(list)
+        setDoctorId((list.find((d) => d.isLive) ?? list[0])?.id ?? null)
+      })
+      .catch((e) => alert(e.message))
+  }, [])
 
   // Check token on mount
   useEffect(() => {
@@ -26,72 +38,19 @@ export default function JoinQueuePage() {
 
   const handleJoinQueue = async () => {
     try {
-      setLoading(true);
-
-      const token = localStorage.getItem('token');
-
-      if (!token) {
-        alert("Please login first!");
-        router.push('/patient/login');
-        return;
-      }
-
-      // Check if token expired
-      const expiry = localStorage.getItem('tokenExpiry')
-      if (expiry && Date.now() > parseInt(expiry)) {
-        localStorage.clear()
-        alert("Session expired. Please login again.")
-        router.push('/patient/login')
-        return
-      }
-
-      const now = new Date();
-
-      const payload = {
-        doctorId: 1,
-        appointmentDate: now.toISOString().split("T")[0],
-        appointmentTime: now.toTimeString().split(" ")[0],
-        reason: reason,
-      };
-
-      const response = await axios.post(
-        "https://cliniwex-backend-1.onrender.com/api/appointments/book",
-        payload,
-        {
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${token}`,
-          },
-        }
-      );
-
-      console.log(response.data);
-      alert(`Successfully joined queue! Token: ${response.data.tokenNumber}`);
-      setReason('') // Clear form
+      setLoading(true)
+      const result = await apiFetch('patient', '/api/appointments/book', {
+        method: 'POST',
+        body: JSON.stringify({ doctorId, reason }),
+      })
+      alert(result.message)
+      setReason('')
     } catch (error) {
-      if (axios.isAxiosError(error)) {
-        console.log("Status:", error.response?.status);
-        console.log("Data:", error.response?.data);
-
-        const status = error.response?.status;
-        const message = error.response?.data?.message;
-
-        if (status === 401 || status === 403) {
-          localStorage.clear();
-          alert("Session expired. Please login again.");
-          router.push('/patient/login');
-        } else if (status === 409) {
-          alert(message || "You already have an appointment today");
-        } else {
-          alert(message || "Something went wrong");
-        }
-      } else {
-        console.log("Unexpected error:", error);
-      }
+      alert(error instanceof Error ? error.message : 'Something went wrong')
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   return (
     <div className="max-w-2xl mx-auto">
@@ -107,9 +66,17 @@ export default function JoinQueuePage() {
         <div className="space-y-4">
           <div>
             <label className="font-medium">Doctor</label>
-            <div className="mt-2 p-3 border rounded-lg bg-muted">
-              Dr. Michael Johnson
-            </div>
+            <select
+              value={doctorId ?? ''}
+              onChange={(e) => setDoctorId(Number(e.target.value))}
+              className="w-full mt-2 p-3 border rounded-lg bg-muted"
+            >
+              {doctors.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name} {d.isLive ? '(live)' : '(offline)'}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div>
@@ -126,7 +93,7 @@ export default function JoinQueuePage() {
 
           <Button
             onClick={handleJoinQueue}
-            disabled={loading || !reason.trim()}
+            disabled={loading || !reason.trim() || doctorId === null}
           >
             {loading ? "Joining..." : "Join Queue"}
           </Button>

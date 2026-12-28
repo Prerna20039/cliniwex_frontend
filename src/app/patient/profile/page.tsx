@@ -1,5 +1,7 @@
 'use client'
 
+import { apiFetch } from '@/src/app/lib/api'
+
 import { useState, useEffect } from 'react'
 import { Button } from '@/src/app/components/ui/button'
 
@@ -20,17 +22,12 @@ export default function ProfilePage() {
   const [success, setSuccess] = useState<string | null>(null)
   
 
-  const getPatientId = () => localStorage.getItem('patientId') || '1'
 
   // Fetch profile on mount
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const patientId = getPatientId()
-        const res = await fetch(`https://cliniwex-backend-1.onrender.com/api/patient/profile?patientId=${patientId}`)
-        if (!res.ok) throw new Error('Failed to fetch profile')
-        const data = await res.json()
-        setProfile(data)
+        setProfile(await apiFetch<ProfileData>('patient', '/api/patient/profile'))
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to load profile')
       } finally {
@@ -54,10 +51,8 @@ export default function ProfilePage() {
       setError(null)
       setSuccess(null)
 
-      const patientId = getPatientId()
-      const res = await fetch(`https://cliniwex-backend-1.onrender.com/api/patient/profile?patientId=${patientId}`, {
+      const updated = await apiFetch<ProfileData>('patient', '/api/patient/profile', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: profile.name,
           email: profile.email,
@@ -66,12 +61,6 @@ export default function ProfilePage() {
         }),
       })
 
-      if (!res.ok) {
-        const err = await res.json()
-        throw new Error(err.error || 'Failed to update profile')
-      }
-
-      const updated = await res.json()
       setProfile(updated)
       setSuccess('Profile updated successfully!')
 

@@ -1,7 +1,8 @@
 'use client'
 
+import { apiFetch } from '@/src/app/lib/api'
+
 import { useEffect, useState } from 'react'
-import axios from 'axios'
 import { StatusBadge } from '@/src/app/components/common/status-badge'
 
 export default function VisitHistoryPage() {
@@ -16,12 +17,7 @@ export default function VisitHistoryPage() {
     try {
       setLoading(true)
 
-      const response = await axios.get(
-        'https://cliniwex-backend-1.onrender.com/appointments/my'
-      )
-
-      console.log('API Response:', response.data)
-      setVisits(response.data)
+      setVisits(await apiFetch<any[]>('patient', '/api/appointments/my'))
 
     } catch (error) {
       console.error('Error fetching visits:', error)

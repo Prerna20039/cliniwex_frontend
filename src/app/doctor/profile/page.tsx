@@ -1,6 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { apiFetch } from '@/src/app/lib/api'
+
+import { useEffect, useState } from 'react'
 import DoctorSidebar from '@/src/app/components/doctor/sidebar'
 import { Button } from '@/src/app/components/ui/button'
 
@@ -18,8 +20,6 @@ interface DoctorProfileData {
   workingHours: string
   bio: string
 }
-
-const BASE_URL = 'https://cliniwex-backend-1.onrender.com'
 
 export default function DoctorProfilePage() {
   const [profile, setProfile] = useState<DoctorProfileData>({
@@ -39,19 +39,19 @@ export default function DoctorProfilePage() {
 
   const [saving, setSaving] = useState(false)
 
-  const getDoctorEmail = () => {
-    if (typeof window === 'undefined') return null
-    return localStorage.getItem('doctorEmail')
-  }
+  useEffect(() => {
+    apiFetch('doctor', '/api/doctors/profile')
+      .then((data) =>
+        setProfile((prev) => {
+          const next: any = { ...prev }
+          for (const key of Object.keys(prev)) next[key] = data[key] ?? ''
+          return next
+        })
+      )
+      .catch((err) => alert(err.message))
+  }, [])
 
   const saveProfile = async () => {
-    const email = getDoctorEmail()
-
-    if (!email) {
-      alert('Doctor email not found. Please login again.')
-      return
-    }
-
     if (!profile.name.trim()) {
       alert('Doctor Name is required')
       return
@@ -90,44 +90,19 @@ export default function DoctorProfilePage() {
     try {
       setSaving(true)
 
-      const response = await fetch(
-        `${BASE_URL}/api/doctors/profile/email/${email}`,
-        {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            name: profile.name,
-            phoneNumber: profile.phoneNumber,
-            specialization: profile.specialization,
-
-            qualification: profile.qualification,
-            experienceYears: Number(profile.experienceYears || 0),
-            consultationFee: Number(profile.consultationFee || 0),
-
-            clinicName: profile.clinicName,
-            clinicAddress: profile.clinicAddress,
-            workingHours: profile.workingHours,
-            bio: profile.bio,
-          }),
-        }
-      )
-
-      const result = await response.text()
-
-      console.log('SAVE RESPONSE:', result)
-
-      if (!response.ok) {
-        console.error(result)
-        alert(`Failed to save profile\n${result}`)
-        return
-      }
+      await apiFetch('doctor', '/api/doctors/profile', {
+        method: 'PUT',
+        body: JSON.stringify({
+          ...profile,
+          experienceYears: Number(profile.experienceYears || 0),
+          consultationFee: Number(profile.consultationFee || 0),
+        }),
+      })
 
       alert('Profile saved successfully')
     } catch (error) {
       console.error(error)
-      alert('Something went wrong')
+      alert(error instanceof Error ? error.message : 'Something went wrong')
     } finally {
       setSaving(false)
     }

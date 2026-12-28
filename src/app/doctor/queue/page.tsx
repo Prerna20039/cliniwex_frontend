@@ -1,5 +1,7 @@
 'use client'
 
+import { apiFetch } from '@/src/app/lib/api'
+
 import { useEffect, useState } from 'react'
 import DoctorSidebar from '@/src/app/components/doctor/sidebar'
 import {StatusBadge} from '@/src/app/components/common/status-badge'
@@ -13,11 +15,8 @@ interface QueueItem {
   createdAt: string
 }
 
-const BASE_URL = "https://cliniwex-backend-1.onrender.com"
 
 export default function DoctorQueue() {
-  const doctorId = 1
-
   const [queue, setQueue] = useState<QueueItem[]>([])
   const [loading, setLoading] = useState(true)
   const [actionLoading, setActionLoading] = useState(false)
@@ -25,19 +24,7 @@ export default function DoctorQueue() {
   // ================= FETCH QUEUE =================
   const fetchQueue = async () => {
     try {
-      const res = await fetch(
-        `${BASE_URL}/api/doctors/queue?doctorId=${doctorId}&t=${Date.now()}`
-      )
-
-      const text = await res.text()
-
-      if (!res.ok) {
-        throw new Error(text || "Failed to fetch queue")
-      }
-
-      const data = JSON.parse(text)
-      setQueue(data)
-
+      setQueue(await apiFetch<QueueItem[]>('doctor', '/api/doctors/queue'))
     } catch (err) {
       console.error('Queue fetch error', err)
     } finally {
@@ -47,72 +34,26 @@ export default function DoctorQueue() {
 
   useEffect(() => {
     fetchQueue()
+    // Pick up newly accepted patients without a manual refresh
+    const timer = setInterval(fetchQueue, 10000)
+    return () => clearInterval(timer)
   }, [])
 
-  // ================= CALL NEXT PATIENT =================
-  const callNextPatient = async () => {
+  const act = async (path: string) => {
     try {
       setActionLoading(true)
-
-      const res = await fetch(
-        `${BASE_URL}/api/doctors/queue/call-next?doctorId=${doctorId}`,
-        {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json'
-          }
-        }
-      )
-
-      const text = await res.text()
-
-      if (!res.ok) {
-        throw new Error(text || "Failed to call next patient")
-      }
-
-      // small delay ensures backend updates DB before refetch
-      setTimeout(() => {
-        fetchQueue()
-      }, 300)
-
+      await apiFetch('doctor', path, { method: 'PUT' })
+      await fetchQueue()
     } catch (err) {
-      console.error('Call next patient error', err)
+      alert(err instanceof Error ? err.message : 'Action failed')
     } finally {
       setActionLoading(false)
     }
   }
 
-  // ================= COMPLETE CONSULTATION =================
-  const completeConsultation = async (queueId: number) => {
-    try {
-      setActionLoading(true)
-
-      const res = await fetch(
-        `${BASE_URL}/api/doctors/queue/complete/${queueId}`,
-        {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json'
-          }
-        }
-      )
-
-      const text = await res.text()
-
-      if (!res.ok) {
-        throw new Error(text || "Failed to complete consultation")
-      }
-
-      setTimeout(() => {
-        fetchQueue()
-      }, 300)
-
-    } catch (err) {
-      console.error('Complete consultation error', err)
-    } finally {
-      setActionLoading(false)
-    }
-  }
+  const callNextPatient = () => act('/api/doctors/queue/call-next')
+  const completeConsultation = (queueId: number) =>
+    act(`/api/doctors/queue/complete/${queueId}`)
 
   // ================= UI =================
   return (
