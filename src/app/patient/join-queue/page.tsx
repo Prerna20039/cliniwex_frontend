@@ -2,7 +2,7 @@
 
 import { apiFetch, listDoctors, PublicDoctor } from '@/src/app/lib/api'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Button } from '@/src/app/components/ui/button'
 import { useRouter } from 'next/navigation'
 
@@ -13,6 +13,8 @@ export default function JoinQueuePage() {
   const [doctors, setDoctors] = useState<PublicDoctor[]>([])
   const [doctorId, setDoctorId] = useState<number | null>(null)
   const router = useRouter()
+  // Same key for retries of one booking, so a lost response cannot book twice
+  const bookingKey = useRef<{ doctorId: number | null; key: string } | null>(null)
 
   useEffect(() => {
     listDoctors()
@@ -39,10 +41,15 @@ export default function JoinQueuePage() {
   const handleJoinQueue = async () => {
     try {
       setLoading(true)
+      if (bookingKey.current?.doctorId !== doctorId) {
+        bookingKey.current = { doctorId, key: crypto.randomUUID() }
+      }
       const result = await apiFetch('patient', '/api/appointments/book', {
         method: 'POST',
+        headers: { 'Idempotency-Key': bookingKey.current.key },
         body: JSON.stringify({ doctorId, reason }),
       })
+      bookingKey.current = null
       alert(result.message)
       setReason('')
     } catch (error) {
