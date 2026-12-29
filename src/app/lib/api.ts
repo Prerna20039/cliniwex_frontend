@@ -1,5 +1,5 @@
 export const API_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? 'https://cliniwex-backend-1.onrender.com'
+  process.env.NEXT_PUBLIC_API_URL ?? 'https://cliniwex-backend.onrender.com'
 
 export type Role = 'patient' | 'doctor'
 
