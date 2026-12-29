@@ -1,5 +1,7 @@
 'use client'
 
+import { API_URL } from '@/src/app/lib/api'
+
 import { useState } from 'react'
 import axios from 'axios'
 import Link from 'next/link'
@@ -18,7 +20,7 @@ const handleSubmit = async (e: React.FormEvent) => {
   try {
     setIsLoading(true)
 
-    const { data } = await axios.post('https://cliniwex-backend-1.onrender.com/api/patient/login', {
+    const { data } = await axios.post(`${API_URL}/api/patient/login`, {
       email,
       password,
     })

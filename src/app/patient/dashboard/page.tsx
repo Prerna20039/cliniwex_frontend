@@ -48,6 +48,7 @@ export default function PatientDashboard() {
   const [appointments, setAppointments] = useState<Appointment[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [cancellingId, setCancellingId] = useState<number | null>(null)
 
   const router = useRouter()
   const getPatientId = () => localStorage.getItem('patientId')
@@ -66,6 +67,26 @@ export default function PatientDashboard() {
         status: a.status,
         type: 'Consultation',
       }))
+  }
+
+  const handleCancel = async (appointmentId: number) => {
+    if (!window.confirm('Cancel this appointment? You will lose your place in the queue.')) return
+
+    try {
+      setCancellingId(appointmentId)
+      await apiFetch('patient', `/api/appointments/${appointmentId}/cancel`, { method: 'PUT' })
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Could not cancel')
+    } finally {
+      // Refresh either way: the doctor may have changed the status meanwhile
+      try {
+        setAppointments(await fetchAppointments())
+        setStats(await fetchStats())
+      } catch (err) {
+        console.error('Refresh failed:', err)
+      }
+      setCancellingId(null)
+    }
   }
 
 useEffect(() => {
@@ -247,7 +268,19 @@ useEffect(() => {
                   {apt.date} • {apt.time}
                 </p>
               </div>
-              <StatusBadge status={apt.status} />
+              <div className="flex items-center gap-3">
+                <StatusBadge status={apt.status} />
+                {['PENDING', 'ACCEPTED'].includes(apt.status.toUpperCase()) && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={cancellingId === apt.id}
+                    onClick={() => handleCancel(apt.id)}
+                  >
+                    {cancellingId === apt.id ? 'Cancelling...' : 'Cancel'}
+                  </Button>
+                )}
+              </div>
             </div>
           ))
         ) : (

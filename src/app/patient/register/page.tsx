@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { Button } from '@/src/app/components/ui/button'
+import { API_URL } from '@/src/app/lib/api'
 
 export default function DoctorRegister() {
   const [formData, setFormData] = useState({
@@ -28,8 +29,7 @@ export default function DoctorRegister() {
     setIsLoading(true)
 
     try {
-      const response = await fetch(
-        'https://cliniwex-backend-1.onrender.com/api/patient/register',
+      const response = await fetch(`${API_URL}/api/patient/register`, 
         {
           method: 'POST',
           headers: {
